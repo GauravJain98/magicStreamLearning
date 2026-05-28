@@ -14,12 +14,12 @@ type Ranking struct {
 }
 
 type Movie struct {
-	ID          bson.ObjectID `bson:"_id" json:"_id"` // `` are tags which can be extracted from the tag using field=Movie.FieldByName("id") fmt.Println(field.Tag.Get("json"))
+	ID          bson.ObjectID `bson:"_id,omitempty" json:"_id,omitempty"` // `` are tags which can be extracted from the tag using field=Movie.FieldByName("id") fmt.Println(field.Tag.Get("json"))
 	ImdbID      string        `bson:"imdb_id" json:"imdb_id" validate:"required"`
 	Title       string        `bson:"title" json:"title" validate:"required,min=2,max=500"`
 	PosterPath  string        `bson:"poster_path" json:"poster_path" validate:"required,url"`
 	VideoURL    string        `bson:"video_url" json:"video_url" validate:"required,url"`
 	Genre       []Genre       `bson:"genre" json:"genre" validate:"required,dive"`
-	AdminReview string        `bson:"admin_review" json:"admin_review" validate:"required"`
-	Ranking     Ranking       `bson:"ranking" json:"ranking" validate:"required,dive"`
+	AdminReview string        `bson:"admin_review" json:"admin_review"`
+	Ranking     Ranking       `bson:"ranking" json:"ranking" validate:"required"`
 }
