@@ -8,10 +8,12 @@ import (
 	"github.com/gauravjain98/magicStreamLearning/server/magicstreamserver/database"
 	"github.com/gauravjain98/magicStreamLearning/server/magicstreamserver/models"
 	"github.com/gin-gonic/gin"
+	"github.com/go-playground/validator/v10"
 	"go.mongodb.org/mongo-driver/v2/bson"
 )
 
 var movieCollection = database.OpenCollection("movies")
+var validate = validator.New()
 
 func GetMovies() gin.HandlerFunc {
 	return func(c *gin.Context) {
@@ -61,6 +63,36 @@ func GetMovie() gin.HandlerFunc {
 		}
 
 		c.JSON(http.StatusOK, movie)
+
+	}
+}
+
+func AddMovie() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		// WithTimeout is used to make sure resoures are freed up after the given time
+		ctx, cancel := context.WithTimeout(context.Background(), 100*time.Second)
+
+		// This will run once the function is completed
+		defer cancel()
+
+		var movie models.Movie
+		// should bind json puts the whole post data to the object it does the validation
+		if err := c.ShouldBindJSON(&movie); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid input", "details": err.Error()})
+			return
+		}
+		if err := validate.Struct(movie); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Validation failed", "details": err.Error()})
+			return
+		}
+
+		result, err := movieCollection.InsertOne(ctx, movie)
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to add movie", "details": err.Error()})
+			return
+		}
+
+		c.JSON(http.StatusCreated, result)
 
 	}
 }
