@@ -30,10 +30,10 @@ func GetMovies() gin.HandlerFunc {
 
 		defer cursor.Close(ctx)
 		if err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch movies"})
+			returnAndLogError(c, http.StatusInternalServerError, "Failed to fetch movies", err)
 		}
 		if err = cursor.All(ctx, &movies); err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to decode movies"})
+			returnAndLogError(c, http.StatusInternalServerError, "Failed to decode movies", err)
 		}
 		c.JSON(http.StatusOK, movies)
 	}
@@ -50,7 +50,7 @@ func GetMovie() gin.HandlerFunc {
 		imdb_id := c.Param("imdb_id")
 
 		if imdb_id == "" {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "imdb_id is required"})
+			returnAndLogError(c, http.StatusBadRequest, "imdb_id is required", nil)
 			return
 		}
 		var movie models.Movie
@@ -58,7 +58,7 @@ func GetMovie() gin.HandlerFunc {
 		err := movieCollection.FindOne(ctx, bson.M{"imdb_id": imdb_id}).Decode(&movie)
 
 		if err != nil {
-			c.JSON(http.StatusNotFound, gin.H{"error": "Movie not found"})
+			returnAndLogError(c, http.StatusNotFound, "Movie not found", nil)
 			return
 		}
 
