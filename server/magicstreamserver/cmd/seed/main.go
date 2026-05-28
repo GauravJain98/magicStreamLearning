@@ -7,6 +7,7 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/gauravjain98/magicStreamLearning/server/magicstreamserver/database"
@@ -54,6 +55,7 @@ func seedCollection(ctx context.Context, seedFile seedFile) error {
 	if err := json.Unmarshal(contents, &documents); err != nil {
 		return fmt.Errorf("parse %s: %w", seedPath, err)
 	}
+	mapYouTubeIDToVideoURL(documents)
 
 	collection := database.OpenCollection(seedFile.collection)
 	if _, err := collection.DeleteMany(ctx, bson.M{}); err != nil {
@@ -80,4 +82,16 @@ func seedCollection(ctx context.Context, seedFile seedFile) error {
 
 	log.Printf("Seeded %s with %d documents", seedFile.collection, len(result.InsertedIDs))
 	return nil
+}
+
+func mapYouTubeIDToVideoURL(documents []bson.M) {
+	for _, document := range documents {
+		youtubeID, ok := document["youtube_id"]
+		if !ok {
+			continue
+		}
+
+		document["video_url"] = "https://youtube.com/" + strings.TrimPrefix(fmt.Sprint(youtubeID), "/")
+		delete(document, "youtube_id")
+	}
 }
