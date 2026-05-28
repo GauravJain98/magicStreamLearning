@@ -8,7 +8,7 @@ import (
 
 type User struct {
 	ID             bson.ObjectID `bson:"_id,omitempty" json:"_id,omitempty"` // `` are tags which can be extracted from the tag using field=Movie.FieldByName("id") fmt.Println(field.Tag.Get("json"))
-	Username       string        `bson:"username" json:"username" validate:"required,min=2,max=500"`
+	UserId         string        `bson:"user_id" json:"user_id"`
 	FirstName      string        `bson:"first_name" json:"first_name" validate:"required,min=2,max=500"`
 	LastName       string        `bson:"last_name" json:"last_name" validate:"required,min=2,max=500"`
 	Email          string        `bson:"email" json:"email" validate:"required,email"`
@@ -18,5 +18,5 @@ type User struct {
 	UpdatedAt      time.Time     `bson:"updated_at" json:"updated_at"`
 	Token          string        `bson:"token" json:"token"`
 	RefreshToken   string        `bson:"refresh_token" json:"refresh_token"`
-	FavoriteGenres []Genre       `bson:"favorite_genres" json:"favorite_genres" validate:"required,dive"`
+	FavoriteGenres []Genre       `bson:"favourite_genres" json:"favourite_genres" validate:"required,dive"`
 }
