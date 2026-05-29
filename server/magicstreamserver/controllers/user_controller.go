@@ -2,7 +2,6 @@ package controllers
 
 import (
 	"context"
-	"log"
 	"net/http"
 	"time"
 
@@ -16,27 +15,17 @@ import (
 
 var userCollection = database.OpenCollection("users")
 
-func returnAndLogError(c *gin.Context, code int, msg string, err error) {
-	if err != nil {
-		log.Print(msg, err)
-		c.JSON(code, gin.H{"error": msg, "details": err.Error()})
-	} else {
-		log.Print(msg)
-		c.JSON(code, gin.H{"error": msg})
-	}
-}
-
 func RegisterUser() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		var user models.User
 
 		if err := c.ShouldBindJSON(&user); err != nil {
-			returnAndLogError(c, http.StatusBadRequest, "Invalid input data", err)
+			utils.ReturnAndLogError(c, http.StatusBadRequest, "Invalid input data", err)
 			return
 		}
 
 		if err := validate.Struct(user); err != nil {
-			returnAndLogError(c, http.StatusBadRequest, "Data Validation failed", err)
+			utils.ReturnAndLogError(c, http.StatusBadRequest, "Data Validation failed", err)
 			return
 		}
 
@@ -47,18 +36,18 @@ func RegisterUser() gin.HandlerFunc {
 
 		// TODO: MONGO allows multi insert of same email as no vaildation of uniquness on mongo end
 		if err != nil {
-			returnAndLogError(c, http.StatusInternalServerError, "Failed to check existing user", err)
+			utils.ReturnAndLogError(c, http.StatusInternalServerError, "Failed to check existing user", err)
 			return
 		}
 		if count > 0 {
-			returnAndLogError(c, http.StatusBadRequest, "User with Email already exists", nil)
+			utils.ReturnAndLogError(c, http.StatusBadRequest, "User with Email already exists", nil)
 			return
 		}
 		// Hash user password
 		hashedPassword, err := bcrypt.GenerateFromPassword([]byte(user.Password), bcrypt.DefaultCost)
 
 		if err != nil {
-			returnAndLogError(c, http.StatusInternalServerError, "Error in hashing the password", err)
+			utils.ReturnAndLogError(c, http.StatusInternalServerError, "Error in hashing the password", err)
 			return
 		}
 
@@ -69,7 +58,7 @@ func RegisterUser() gin.HandlerFunc {
 		user.Password = string(hashedPassword)
 		result, err := userCollection.InsertOne(ctx, user)
 		if err != nil {
-			returnAndLogError(c, http.StatusInternalServerError, "Failed to insert user", err)
+			utils.ReturnAndLogError(c, http.StatusInternalServerError, "Failed to insert user", err)
 			return
 		}
 
@@ -84,12 +73,12 @@ func LoginUser() gin.HandlerFunc {
 		var foundUser models.User
 
 		if err := c.ShouldBindJSON(&userLogin); err != nil {
-			returnAndLogError(c, http.StatusBadRequest, "Invalid input data", err)
+			utils.ReturnAndLogError(c, http.StatusBadRequest, "Invalid input data", err)
 			return
 		}
 
 		if err := validate.Struct(userLogin); err != nil {
-			returnAndLogError(c, http.StatusBadRequest, "Data Validation failed", err)
+			utils.ReturnAndLogError(c, http.StatusBadRequest, "Data Validation failed", err)
 			return
 		}
 
@@ -97,18 +86,18 @@ func LoginUser() gin.HandlerFunc {
 		defer cancel()
 
 		if err := userCollection.FindOne(ctx, bson.M{"email": userLogin.Email}).Decode(&foundUser); err != nil {
-			returnAndLogError(c, http.StatusUnauthorized, "Invalid email or password", err)
+			utils.ReturnAndLogError(c, http.StatusUnauthorized, "Invalid email or password", err)
 			return
 		}
 
 		if err := bcrypt.CompareHashAndPassword([]byte(foundUser.Password), []byte(userLogin.Password)); err != nil {
-			returnAndLogError(c, http.StatusUnauthorized, "Invalid email or password", err)
+			utils.ReturnAndLogError(c, http.StatusUnauthorized, "Invalid email or password", err)
 			return
 		}
-
+		// TODO: check if the token is valid for 8 or more hours before giving a new token
 		token, refresh_token, err := utils.GenerateAllTokens(foundUser)
 		if err != nil {
-			returnAndLogError(c, http.StatusInternalServerError, "Failed to generate token", err)
+			utils.ReturnAndLogError(c, http.StatusInternalServerError, "Failed to generate token", err)
 			return
 		}
 
@@ -121,7 +110,7 @@ func LoginUser() gin.HandlerFunc {
 		}
 
 		if _, err := userCollection.UpdateOne(ctx, bson.M{"user_id": foundUser.UserId}, updatedData); err != nil {
-			returnAndLogError(c, http.StatusInternalServerError, "Failed to update token", err)
+			utils.ReturnAndLogError(c, http.StatusInternalServerError, "Failed to update token", err)
 			return
 		}
 

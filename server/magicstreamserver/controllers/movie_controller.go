@@ -7,6 +7,7 @@ import (
 
 	"github.com/gauravjain98/magicStreamLearning/server/magicstreamserver/database"
 	"github.com/gauravjain98/magicStreamLearning/server/magicstreamserver/models"
+	"github.com/gauravjain98/magicStreamLearning/server/magicstreamserver/utils"
 	"github.com/gin-gonic/gin"
 	"github.com/go-playground/validator/v10"
 	"go.mongodb.org/mongo-driver/v2/bson"
@@ -30,10 +31,10 @@ func GetMovies() gin.HandlerFunc {
 
 		defer cursor.Close(ctx)
 		if err != nil {
-			returnAndLogError(c, http.StatusInternalServerError, "Failed to fetch movies", err)
+			utils.ReturnAndLogError(c, http.StatusInternalServerError, "Failed to fetch movies", err)
 		}
 		if err = cursor.All(ctx, &movies); err != nil {
-			returnAndLogError(c, http.StatusInternalServerError, "Failed to decode movies", err)
+			utils.ReturnAndLogError(c, http.StatusInternalServerError, "Failed to decode movies", err)
 		}
 		c.JSON(http.StatusOK, movies)
 	}
@@ -50,7 +51,7 @@ func GetMovie() gin.HandlerFunc {
 		imdb_id := c.Param("imdb_id")
 
 		if imdb_id == "" {
-			returnAndLogError(c, http.StatusBadRequest, "imdb_id is required", nil)
+			utils.ReturnAndLogError(c, http.StatusBadRequest, "imdb_id is required", nil)
 			return
 		}
 		var movie models.Movie
@@ -58,7 +59,7 @@ func GetMovie() gin.HandlerFunc {
 		err := movieCollection.FindOne(ctx, bson.M{"imdb_id": imdb_id}).Decode(&movie)
 
 		if err != nil {
-			returnAndLogError(c, http.StatusNotFound, "Movie not found", nil)
+			utils.ReturnAndLogError(c, http.StatusNotFound, "Movie not found", nil)
 			return
 		}
 

@@ -1,10 +1,12 @@
 package utils
 
 import (
+	"errors"
 	"log"
 	"time"
 
 	"github.com/gauravjain98/magicStreamLearning/server/magicstreamserver/models"
+	"github.com/gin-gonic/gin"
 	jwt "github.com/golang-jwt/jwt/v5"
 )
 
@@ -39,20 +41,20 @@ func GenerateAllTokens(user models.User) (string, string, error) {
 			ExpiresAt: jwt.NewNumericDate(time.Now().Add(24 * time.Hour)),
 		},
 	}
-	refresh_claims := &SignedDetails{
-		Email:     user.Email,
-		FirstName: user.FirstName,
-		LastName:  user.LastName,
-		Role:      user.Role,
-		UserId:    user.UserId,
-		RegisteredClaims: jwt.RegisteredClaims{
-			Issuer:    "MagicStream",
-			IssuedAt:  jwt.NewNumericDate(time.Now()),
-			ExpiresAt: jwt.NewNumericDate(time.Now().Add(24 * 7 * time.Hour)),
-		},
-	}
+	// refresh_claims := &SignedDetails{
+	// 	Email:     user.Email,
+	// 	FirstName: user.FirstName,
+	// 	LastName:  user.LastName,
+	// 	Role:      user.Role,
+	// 	UserId:    user.UserId,
+	// 	RegisteredClaims: jwt.RegisteredClaims{
+	// 		Issuer:    "MagicStream",
+	// 		IssuedAt:  jwt.NewNumericDate(time.Now()),
+	// 		ExpiresAt: jwt.NewNumericDate(time.Now().Add(24 * 7 * time.Hour)),
+	// 	},
+	// }
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
-	refresh_token := jwt.NewWithClaims(jwt.SigningMethodHS256, refresh_claims)
+	refresh_token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
 
 	refresh_signed_token, err := refresh_token.SignedString([]byte(SECRET_REFRESH_KEY))
 	if err != nil {
@@ -67,4 +69,40 @@ func GenerateAllTokens(user models.User) (string, string, error) {
 
 	return signed_token, refresh_signed_token, nil
 
+}
+
+// Extract the Authorization Header. It handles empty token and missing token
+func GetAccessToken(c *gin.Context) (string, error) {
+
+	authHeader := c.Request.Header.Get("Authorization")
+	if authHeader == "" {
+		return "", errors.New("Authorization Header is required")
+	}
+
+	tokenString := authHeader[len("Bearer "):]
+	if tokenString == "" {
+		return "", errors.New("Bearer token is required")
+	}
+
+	return tokenString, nil
+}
+
+func ValidateToken(tokenString string) (*SignedDetails, error) {
+	claims := &SignedDetails{}
+	token, err := jwt.ParseWithClaims(tokenString, claims, func(token *jwt.Token) (interface{}, error) {
+		return []byte(SECRET_KEY), nil
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	if _, ok := token.Method.(*jwt.SigningMethodHMAC); !ok {
+		return nil, errors.New("token Signing Method incorrect")
+	}
+
+	if claims.ExpiresAt.Time.Before(time.Now()) {
+		return nil, errors.New("token has expired")
+	}
+
+	return claims, nil
 }
