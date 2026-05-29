@@ -16,4 +16,9 @@ go run ./cmd/seed
 cd server/magicstreamserver
 go run .
 
+Things Done in this
 
+- middleware connection
+- authentication jwt
+- setup sub routers
+- error handles for errors in utils
