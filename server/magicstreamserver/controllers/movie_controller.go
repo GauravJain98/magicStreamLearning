@@ -2,7 +2,11 @@ package controllers
 
 import (
 	"context"
+	"errors"
+	"log"
 	"net/http"
+	"os"
+	"strings"
 	"time"
 
 	"github.com/gauravjain98/magicStreamLearning/server/magicstreamserver/database"
@@ -10,6 +14,8 @@ import (
 	"github.com/gauravjain98/magicStreamLearning/server/magicstreamserver/utils"
 	"github.com/gin-gonic/gin"
 	"github.com/go-playground/validator/v10"
+	"github.com/joho/godotenv"
+	"github.com/tmc/langchaingo/llms/openai"
 	"go.mongodb.org/mongo-driver/v2/bson"
 )
 
@@ -96,4 +102,135 @@ func AddMovie() gin.HandlerFunc {
 		c.JSON(http.StatusCreated, result)
 
 	}
+}
+
+func AdminReviewUpdate() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		imdb_id := c.Param("imdb_id")
+
+		if imdb_id == "" {
+			utils.ReturnAndLogError(c, http.StatusBadRequest, "imdb_id required", nil)
+			return
+		}
+
+		var req struct {
+			AdminReview string `json:"admin_review"`
+		}
+
+		if err := c.ShouldBind(&req); err != nil {
+			utils.ReturnAndLogError(c, http.StatusBadRequest, "Invalid request body", err)
+			return
+		}
+
+		sentiment, rankingValue, err := GetReviewRanking(req.AdminReview)
+		if err != nil {
+			utils.ReturnAndLogError(c, http.StatusInternalServerError, "Error getting review ranking", err)
+			return
+		}
+
+		filter := bson.M{"imdb_id": imdb_id}
+
+		update := bson.M{
+			"$set": bson.M{
+				"admin_review": req.AdminReview,
+				"ranking": bson.M{
+					"ranking_value": rankingValue,
+					"ranking_name":  sentiment,
+				},
+			},
+		}
+
+		ctx, cancel := context.WithTimeout(context.Background(), 100*time.Second)
+		defer cancel()
+
+		result, err := movieCollection.UpdateOne(ctx, filter, update)
+
+		if err != nil {
+			utils.ReturnAndLogError(c, http.StatusInternalServerError, "Error updating movie", err)
+			return
+		}
+
+		if result.MatchedCount == 0 {
+			utils.ReturnAndLogError(c, http.StatusNotFound, "Movie not found", err)
+		}
+
+		var updatedMovie models.Movie
+		err = movieCollection.FindOne(ctx, filter).Decode(&updatedMovie)
+
+		if err != nil {
+			utils.ReturnAndLogError(c, http.StatusInternalServerError, err.Error(), nil)
+			return
+		}
+
+		resp := struct {
+			RankingName string `json:"ranking_name"`
+			AdminReview string `json:"admin_review"`
+		}{
+			RankingName: updatedMovie.Ranking.RankingName,
+			AdminReview: updatedMovie.AdminReview,
+		}
+
+		c.JSON(http.StatusOK, resp)
+	}
+}
+
+func GetReviewRanking(admin_review string) (string, int, error) {
+	ranking, err := GetRanking()
+
+	if err != nil {
+		return "", 999, err
+	}
+	sentimentDelimited := ""
+	delimiter := ","
+	for _, ranking := range ranking {
+		if ranking.RankingValue != 999 {
+			sentimentDelimited = sentimentDelimited + ranking.RankingName + delimiter
+		}
+	}
+	sentimentDelimited = strings.TrimSuffix(sentimentDelimited, delimiter)
+
+	if err := godotenv.Load(".env"); err != nil {
+		log.Println("Warning: unable to find a .env file")
+	}
+
+	openai_api_key := os.Getenv("OPENAI_API_KEY")
+
+	if openai_api_key == "" {
+		return "", 999, errors.New("openai_api_key not set!")
+	}
+
+	llm, err := openai.New(
+		openai.WithToken(openai_api_key),
+		openai.WithBaseURL("https://openrouter.ai/api/v1/"),
+		openai.WithModel("deepseek/deepseek-v4-pro"))
+	if err != nil {
+		return "", 999, err
+	}
+
+	base_prompt_template := os.Getenv("BASE_PROMPT_TEMPLATE")
+
+	if base_prompt_template == "" {
+		return "", 999, errors.New("BASE_PROMPT_TEMPLATE not set!")
+	}
+
+	base_promt := strings.Replace(base_prompt_template, "{ranking}", sentimentDelimited, 1)
+	// Create a context
+	ctx := context.Background()
+
+	// Send a message to the LLM
+	response, err := llm.Call(ctx, base_promt+admin_review)
+	if err != nil {
+		return "", 999, err
+	}
+
+	var rankingValue int
+	for _, ranking := range ranking {
+		if ranking.RankingName == response {
+			rankingValue = ranking.RankingValue
+			break
+		}
+	}
+	// TODO handle ai not giving correct response
+
+	return response, rankingValue, nil
 }
