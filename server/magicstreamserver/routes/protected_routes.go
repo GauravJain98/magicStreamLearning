@@ -13,4 +13,5 @@ func SetupProtectedRoutes(router *gin.Engine) {
 	router.POST("/movie/", controllers.AddMovie())
 	router.PATCH("/movie/:imdb_id", controllers.AdminReviewUpdate())
 
+	router.GET("/movies/recommended", controllers.GetRecommendedMovies())
 }

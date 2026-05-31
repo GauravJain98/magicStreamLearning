@@ -6,6 +6,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"strconv"
 	"strings"
 	"time"
 
@@ -17,6 +18,8 @@ import (
 	"github.com/joho/godotenv"
 	"github.com/tmc/langchaingo/llms/openai"
 	"go.mongodb.org/mongo-driver/v2/bson"
+	"go.mongodb.org/mongo-driver/v2/mongo"
+	"go.mongodb.org/mongo-driver/v2/mongo/options"
 )
 
 var movieCollection = database.OpenCollection("movies")
@@ -233,4 +236,103 @@ func GetReviewRanking(admin_review string) (string, int, error) {
 	// TODO handle ai not giving correct response
 
 	return response, rankingValue, nil
+}
+
+func GetRecommendedMovies() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		userId, err := utils.GetUserIdFromContext(c)
+		if err != nil {
+			utils.ReturnAndLogError(c, http.StatusBadRequest, "UserId not found in context", err)
+			return
+		}
+
+		favouriteGenres, err := GetUsersFavouriteGenres(userId)
+
+		if err != nil {
+			utils.ReturnAndLogError(c, http.StatusInternalServerError, "Error getting user favourite genres", err)
+			return
+		}
+
+		if err := godotenv.Load(".env"); err != nil {
+			log.Println("Warning: unable to find a .env file")
+		}
+
+		recommendedMovieLimitValue := 5
+		if recommendedMovieLimitValueStr := os.Getenv("RECOMMENDED_MOVIE_LIMIT_VALUE"); recommendedMovieLimitValueStr != "" {
+			recommendedMovieLimitValue, err = strconv.Atoi(recommendedMovieLimitValueStr)
+			if err != nil {
+				recommendedMovieLimitValue = 5
+			}
+		}
+
+		opts := options.Find()
+
+		opts.SetSort(bson.D{{Key: "ranking.ranking_value", Value: 1}})
+
+		opts.SetLimit(int64(recommendedMovieLimitValue))
+
+		filter := bson.M{"genre.genre_name": bson.M{"$in": favouriteGenres}}
+
+		ctx, cancel := context.WithTimeout(context.Background(), 100*time.Second)
+		defer cancel()
+		cursor, err := movieCollection.Find(ctx, filter, opts)
+
+		if err != nil {
+			utils.ReturnAndLogError(c, http.StatusInternalServerError, "Error fetching recommended movies", err)
+			return
+		}
+		defer cursor.Close(ctx)
+
+		var recommendedMovies []models.Movie
+
+		if err := cursor.All(ctx, &recommendedMovies); err != nil {
+			utils.ReturnAndLogError(c, http.StatusInternalServerError, "Error fetching recommended movies", err)
+			return
+		}
+
+		c.JSON(http.StatusOK, recommendedMovies)
+	}
+}
+
+func GetUsersFavouriteGenres(userId string) ([]string, error) {
+	// TALK TO opencode as i think this can be better that the result
+	//  of the project can be set in a object which we can use and or
+	// a differnt query to make things more effiicnet
+	ctx, cancel := context.WithTimeout(context.Background(), 100*time.Second)
+	defer cancel()
+
+	filter := bson.M{"user_id": userId}
+
+	// Only get favourite_genres.genre_name and nothing else from the user option
+	projection := bson.M{
+		"favourite_genres.genre_name": 1,
+		"_id":                         0,
+	}
+
+	var result bson.M
+	opts := options.FindOne().SetProjection(projection)
+	if err := userCollection.FindOne(ctx, filter, opts).Decode(&result); err != nil {
+		if err == mongo.ErrNoDocuments {
+			return []string{}, errors.New("User not found")
+		}
+	}
+
+	favouriteGenresArray, ok := result["favourite_genres"].(bson.A)
+	if !ok {
+		return []string{}, errors.New("unable to retreieve favourite genres of user")
+	}
+
+	var genreNames []string
+	for _, item := range favouriteGenresArray {
+		if genreMap, ok := item.(bson.D); ok {
+			for _, elem := range genreMap {
+				if elem.Key == "genre_name" {
+					if name, ok := elem.Value.(string); ok {
+						genreNames = append(genreNames, name)
+					}
+				}
+			}
+		}
+	}
+	return genreNames, nil
 }
