@@ -117,7 +117,7 @@ func AdminReviewUpdate() gin.HandlerFunc {
 		}
 
 		if role != "ADMIN" {
-			utils.ReturnAndLogError(c, http.StatusForbidden, "User not allowed to use this route", nil)
+			utils.ReturnAndLogError(c, http.StatusUnauthorized, "User not allowed to use this route", nil)
 			return
 		}
 		// TODO: add a way to config using routers and middleware
@@ -168,6 +168,7 @@ func AdminReviewUpdate() gin.HandlerFunc {
 
 		if result.MatchedCount == 0 {
 			utils.ReturnAndLogError(c, http.StatusNotFound, "Movie not found", err)
+			return
 		}
 
 		var updatedMovie models.Movie
