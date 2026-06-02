@@ -12,7 +12,7 @@ type User struct {
 	FirstName      string        `bson:"first_name" json:"first_name" validate:"required,min=2,max=500"`
 	LastName       string        `bson:"last_name" json:"last_name" validate:"required,min=2,max=500"`
 	Email          string        `bson:"email" json:"email" validate:"required,email"`
-	Password       string        `bson:"pasword" json:"password" validate:"required,min=6"`
+	Password       string        `bson:"password" json:"password" validate:"required,min=6"`
 	Role           string        `bson:"role" json:"role" validate:"oneof=ADMIN USER"`
 	CreatedAt      time.Time     `bson:"created_at" json:"created_at"`
 	UpdatedAt      time.Time     `bson:"updated_at" json:"updated_at"`
