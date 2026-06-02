@@ -66,7 +66,7 @@ func GetTestUserToken(t *testing.T, router *gin.Engine, role string) string {
 var testClient *mongo.Client
 
 func TestMain(m *testing.M) {
-	testClient := database.Connect()
+	testClient = database.Connect()
 	code := m.Run()
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
