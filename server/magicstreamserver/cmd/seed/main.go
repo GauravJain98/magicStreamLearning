@@ -20,6 +20,7 @@ type seedFile struct {
 }
 
 func main() {
+	client := database.Connect()
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
@@ -31,19 +32,19 @@ func main() {
 	}
 
 	for _, seedFile := range seedFiles {
-		if err := seedCollection(ctx, seedFile); err != nil {
+		if err := seedCollection(ctx, seedFile, client); err != nil {
 			log.Fatalf("failed to seed %s: %v", seedFile.collection, err)
 		}
 	}
 
-	if err := database.Client.Disconnect(ctx); err != nil {
+	if err := client.Disconnect(ctx); err != nil {
 		log.Fatalf("failed to disconnect from MongoDB: %v", err)
 	}
 
 	log.Println("Seed data inserted successfully")
 }
 
-func seedCollection(ctx context.Context, seedFile seedFile) error {
+func seedCollection(ctx context.Context, seedFile seedFile, client *mongo.Client) error {
 	seedPath := filepath.Join("seedData", seedFile.path)
 	contents, err := os.ReadFile(seedPath)
 	if err != nil {
@@ -56,7 +57,7 @@ func seedCollection(ctx context.Context, seedFile seedFile) error {
 	}
 	mapYouTubeIDToVideoURL(documents)
 
-	collection := database.OpenCollection(seedFile.collection)
+	collection := database.OpenCollection(seedFile.collection, client)
 	if _, err := collection.DeleteMany(ctx, bson.M{}); err != nil {
 		return fmt.Errorf("clear %s collection: %w", seedFile.collection, err)
 	}

@@ -10,12 +10,11 @@ import (
 	"github.com/gauravjain98/magicStreamLearning/server/magicstreamserver/utils"
 	"github.com/gin-gonic/gin"
 	"go.mongodb.org/mongo-driver/v2/bson"
+	"go.mongodb.org/mongo-driver/v2/mongo"
 	"golang.org/x/crypto/bcrypt"
 )
 
-var userCollection = database.OpenCollection("users")
-
-func RegisterUser() gin.HandlerFunc {
+func RegisterUser(client *mongo.Client) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		var user models.User
 
@@ -32,6 +31,7 @@ func RegisterUser() gin.HandlerFunc {
 		ctx, cancel := context.WithTimeout(context.Background(), 100*time.Second)
 		defer cancel()
 
+		userCollection := database.OpenCollection("users", client)
 		count, err := userCollection.CountDocuments(ctx, bson.M{"email": user.Email})
 
 		// TODO: MONGO allows multi insert of same email as no vaildation of uniquness on mongo end
@@ -67,7 +67,7 @@ func RegisterUser() gin.HandlerFunc {
 	}
 }
 
-func LoginUser() gin.HandlerFunc {
+func LoginUser(client *mongo.Client) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		var userLogin models.UserLogin
 		var foundUser models.User
@@ -85,6 +85,7 @@ func LoginUser() gin.HandlerFunc {
 		ctx, cancel := context.WithTimeout(context.Background(), 100*time.Second)
 		defer cancel()
 
+		userCollection := database.OpenCollection("users", client)
 		if err := userCollection.FindOne(ctx, bson.M{"email": userLogin.Email}).Decode(&foundUser); err != nil {
 			utils.ReturnAndLogError(c, http.StatusUnauthorized, "User not found", err)
 			return

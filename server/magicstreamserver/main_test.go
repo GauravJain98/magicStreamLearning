@@ -1,13 +1,18 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strings"
 	"testing"
+	"time"
 
+	"github.com/gauravjain98/magicStreamLearning/server/magicstreamserver/database"
 	"github.com/gin-gonic/gin"
+	"go.mongodb.org/mongo-driver/v2/mongo"
 )
 
 func GetTestUserToken(t *testing.T, router *gin.Engine, role string) string {
@@ -57,10 +62,22 @@ func GetTestUserToken(t *testing.T, router *gin.Engine, role string) string {
 
 }
 
+var testClient *mongo.Client
+
+func TestMain(m *testing.M) {
+	testClient := database.Connect()
+	code := m.Run()
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	defer testClient.Disconnect(ctx)
+
+	os.Exit(code)
+}
+
 func TestAdminReviewUpdateIntegrationAdmin(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 
-	router := setupRouter()
+	router := setupRouter(testClient)
 
 	tests := []struct {
 		role string

@@ -3,12 +3,13 @@ package routes
 import (
 	"github.com/gauravjain98/magicStreamLearning/server/magicstreamserver/controllers"
 	"github.com/gin-gonic/gin"
+	"go.mongodb.org/mongo-driver/v2/mongo"
 )
 
-func SetupUnProtectedRoutes(router *gin.Engine) {
-	router.GET("/movies", controllers.GetMovies())
+func SetupUnProtectedRoutes(router *gin.Engine, client *mongo.Client) {
+	router.GET("/movies", controllers.GetMovies(client))
 
-	router.POST("/register/", controllers.RegisterUser())
-	router.POST("/login/", controllers.LoginUser())
+	router.POST("/register/", controllers.RegisterUser(client))
+	router.POST("/login/", controllers.LoginUser(client))
 
 }

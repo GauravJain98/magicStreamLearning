@@ -22,12 +22,12 @@ import (
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
 )
 
-var movieCollection = database.OpenCollection("movies")
 var validate = validator.New()
 
-func GetMovies() gin.HandlerFunc {
+func GetMovies(client *mongo.Client) gin.HandlerFunc {
 	return func(c *gin.Context) {
 
+		movieCollection := database.OpenCollection("movies", client)
 		// WithTimeout is used to make sure resoures are freed up after the given time
 		ctx, cancel := context.WithTimeout(context.Background(), 100*time.Second)
 
@@ -49,9 +49,10 @@ func GetMovies() gin.HandlerFunc {
 	}
 }
 
-func GetMovie() gin.HandlerFunc {
+func GetMovie(client *mongo.Client) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		// WithTimeout is used to make sure resoures are freed up after the given time
+		movieCollection := database.OpenCollection("movies", client)
 		ctx, cancel := context.WithTimeout(context.Background(), 100*time.Second)
 
 		// This will run once the function is completed
@@ -77,8 +78,9 @@ func GetMovie() gin.HandlerFunc {
 	}
 }
 
-func AddMovie() gin.HandlerFunc {
+func AddMovie(client *mongo.Client) gin.HandlerFunc {
 	return func(c *gin.Context) {
+		movieCollection := database.OpenCollection("movies", client)
 		// WithTimeout is used to make sure resoures are freed up after the given time
 		ctx, cancel := context.WithTimeout(context.Background(), 100*time.Second)
 
@@ -107,7 +109,7 @@ func AddMovie() gin.HandlerFunc {
 	}
 }
 
-func AdminReviewUpdate() gin.HandlerFunc {
+func AdminReviewUpdate(client *mongo.Client) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		role, err := utils.GetRoleFromContext(c)
 
@@ -138,7 +140,7 @@ func AdminReviewUpdate() gin.HandlerFunc {
 			return
 		}
 
-		sentiment, rankingValue, err := GetReviewRanking(req.AdminReview)
+		sentiment, rankingValue, err := GetReviewRanking(req.AdminReview, client)
 		if err != nil {
 			utils.ReturnAndLogError(c, http.StatusInternalServerError, "Error getting review ranking", err)
 			return
@@ -159,6 +161,7 @@ func AdminReviewUpdate() gin.HandlerFunc {
 		ctx, cancel := context.WithTimeout(context.Background(), 100*time.Second)
 		defer cancel()
 
+		movieCollection := database.OpenCollection("movies", client)
 		result, err := movieCollection.UpdateOne(ctx, filter, update)
 
 		if err != nil {
@@ -191,8 +194,8 @@ func AdminReviewUpdate() gin.HandlerFunc {
 	}
 }
 
-func GetReviewRanking(admin_review string) (string, int, error) {
-	ranking, err := GetRanking()
+func GetReviewRanking(admin_review string, client *mongo.Client) (string, int, error) {
+	ranking, err := GetRanking(client)
 
 	if err != nil {
 		return "", 999, err
@@ -252,7 +255,7 @@ func GetReviewRanking(admin_review string) (string, int, error) {
 	return response, rankingValue, nil
 }
 
-func GetRecommendedMovies() gin.HandlerFunc {
+func GetRecommendedMovies(client *mongo.Client) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		userId, err := utils.GetUserIdFromContext(c)
 		if err != nil {
@@ -260,7 +263,7 @@ func GetRecommendedMovies() gin.HandlerFunc {
 			return
 		}
 
-		favouriteGenres, err := GetUsersFavouriteGenres(userId)
+		favouriteGenres, err := GetUsersFavouriteGenres(userId, client)
 
 		if err != nil {
 			utils.ReturnAndLogError(c, http.StatusInternalServerError, "Error getting user favourite genres", err)
@@ -289,6 +292,7 @@ func GetRecommendedMovies() gin.HandlerFunc {
 
 		ctx, cancel := context.WithTimeout(context.Background(), 100*time.Second)
 		defer cancel()
+		movieCollection := database.OpenCollection("movies", client)
 		cursor, err := movieCollection.Find(ctx, filter, opts)
 
 		if err != nil {
@@ -308,7 +312,7 @@ func GetRecommendedMovies() gin.HandlerFunc {
 	}
 }
 
-func GetUsersFavouriteGenres(userId string) ([]string, error) {
+func GetUsersFavouriteGenres(userId string, client *mongo.Client) ([]string, error) {
 	// TALK TO opencode as i think this can be better that the result
 	//  of the project can be set in a object which we can use and or
 	// a differnt query to make things more effiicnet
@@ -325,6 +329,7 @@ func GetUsersFavouriteGenres(userId string) ([]string, error) {
 
 	var result bson.M
 	opts := options.FindOne().SetProjection(projection)
+	userCollection := database.OpenCollection("users", client)
 	if err := userCollection.FindOne(ctx, filter, opts).Decode(&result); err != nil {
 		if err == mongo.ErrNoDocuments {
 			return []string{}, errors.New("User not found")
