@@ -7,8 +7,7 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-func main() {
-
+func setupRouter() *gin.Engine {
 	router := gin.Default()
 
 	routes.SetupUnProtectedRoutes(router)
@@ -18,6 +17,12 @@ func main() {
 		c.String(200, "Hello, Streamer")
 	})
 
+	return router
+}
+
+func main() {
+
+	router := setupRouter()
 	if err := router.Run(":8080"); err != nil {
 		fmt.Println("Failed to start server", err)
 	}
