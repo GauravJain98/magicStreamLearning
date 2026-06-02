@@ -109,6 +109,19 @@ func AddMovie() gin.HandlerFunc {
 
 func AdminReviewUpdate() gin.HandlerFunc {
 	return func(c *gin.Context) {
+		role, err := utils.GetRoleFromContext(c)
+
+		if err != nil {
+			utils.ReturnAndLogError(c, http.StatusBadRequest, "Role not found in context", err)
+			return
+		}
+
+		if role != "ADMIN" {
+			utils.ReturnAndLogError(c, http.StatusForbidden, "User not allowed to use this route", nil)
+			return
+		}
+		// TODO: add a way to config using routers and middleware
+
 		imdb_id := c.Param("imdb_id")
 
 		if imdb_id == "" {
