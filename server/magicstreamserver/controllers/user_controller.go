@@ -96,7 +96,6 @@ func LoginUser(client *mongo.Client) gin.HandlerFunc {
 			utils.ReturnAndLogError(c, http.StatusUnauthorized, "Invalid email or password", err)
 			return
 		}
-		// TODO: check if the token is valid for 8 or more hours before giving a new token
 		token, refresh_token, err := utils.GenerateAllTokens(foundUser)
 		if err != nil {
 			utils.ReturnAndLogError(c, http.StatusInternalServerError, "Failed to generate token", err)
@@ -166,5 +165,62 @@ func LogoutHandler(client *mongo.Client) gin.HandlerFunc {
 			SameSite: http.SameSiteNoneMode,
 		})
 		c.JSON(http.StatusOK, gin.H{"message": "Logged out successfully"})
+	}
+}
+func RefreshTokenHandler(client *mongo.Client) gin.HandlerFunc {
+	return func(c *gin.Context) {
+
+		ctx, cancel := context.WithTimeout(context.Background(), 100*time.Second)
+		defer cancel()
+
+		refreshToken, err := c.Cookie("refresh_token")
+
+		if err != nil {
+			utils.ReturnAndLogError(c, http.StatusUnauthorized, "Unable to retreive refresh token from cookie", err)
+			return
+		}
+
+		claims, err := utils.ValidateRefreshToken(refreshToken)
+
+		if err != nil {
+			utils.ReturnAndLogError(c, http.StatusUnauthorized, "Invalid refresh token", err)
+			return
+		}
+		var foundUser models.User
+
+		token, refresh_token, err := utils.GenerateAllTokens(foundUser)
+		if err != nil {
+			utils.ReturnAndLogError(c, http.StatusInternalServerError, "Failed to generate token", err)
+			return
+		}
+
+		updatedData := bson.M{
+			"$set": bson.M{
+				"token":         token,
+				"refresh_token": refresh_token,
+				"updated_at":    time.Now(),
+			},
+		}
+		userCollection := database.OpenCollection("users", client)
+		if err := userCollection.FindOne(ctx, bson.M{"user_id": claims.UserId}).Decode(&foundUser); err != nil {
+			utils.ReturnAndLogError(c, http.StatusUnauthorized, "User not found", err)
+			return
+		}
+		if _, err := userCollection.UpdateOne(ctx, bson.M{"user_id": foundUser.UserId}, updatedData); err != nil {
+			utils.ReturnAndLogError(c, http.StatusInternalServerError, "Failed to update token", err)
+			return
+		}
+
+		c.JSON(http.StatusOK, &models.LoginResponse{
+			UserId:         foundUser.UserId,
+			FirstName:      foundUser.FirstName,
+			LastName:       foundUser.LastName,
+			Email:          foundUser.Email,
+			Role:           foundUser.Role,
+			Token:          token,
+			RefreshToken:   refresh_token,
+			FavoriteGenres: foundUser.FavoriteGenres,
+		})
+
 	}
 }

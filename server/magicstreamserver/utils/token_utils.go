@@ -23,6 +23,7 @@ type SignedDetails struct {
 	jwt.RegisteredClaims
 }
 
+// TODO: check if the token is valid for 8 or more hours before giving a new token else give old tokens
 func GenerateAllTokens(user models.User) (string, string, error) {
 	if database.SECRET_KEY == "" {
 		log.Println("SECRET_KEY not set!")
@@ -142,4 +143,24 @@ func GetRoleFromContext(c *gin.Context) (string, error) {
 		return "", errors.New("unable to retrieve role")
 	}
 	return memberRole, nil
+}
+
+func ValidateRefreshToken(tokenString string) (*SignedDetails, error) {
+	claims := &SignedDetails{}
+	token, err := jwt.ParseWithClaims(tokenString, claims, func(token *jwt.Token) (interface{}, error) {
+		return []byte(database.SECRET_REFRESH_KEY), nil
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	if _, ok := token.Method.(*jwt.SigningMethodHMAC); !ok {
+		return nil, errors.New("refresh token Signing Method incorrect")
+	}
+
+	if claims.ExpiresAt.Time.Before(time.Now()) {
+		return nil, errors.New("refresh token has expired")
+	}
+
+	return claims, nil
 }

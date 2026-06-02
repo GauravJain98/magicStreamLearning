@@ -13,5 +13,7 @@ func SetupUnProtectedRoutes(router *gin.Engine, client *mongo.Client) {
 	router.POST("/login/", controllers.LoginUser(client))
 
 	router.GET("/genres", controllers.GetGenres(client))
+	// TODO: move to a self user route
 	router.POST("/logout", controllers.LogoutHandler(client))
+	router.POST("/refresh", controllers.RefreshTokenHandler(client))
 }
