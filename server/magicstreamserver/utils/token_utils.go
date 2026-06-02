@@ -1,13 +1,17 @@
 package utils
 
 import (
+	"context"
 	"errors"
 	"log"
 	"time"
 
+	"github.com/gauravjain98/magicStreamLearning/server/magicstreamserver/database"
 	"github.com/gauravjain98/magicStreamLearning/server/magicstreamserver/models"
 	"github.com/gin-gonic/gin"
 	jwt "github.com/golang-jwt/jwt/v5"
+	"go.mongodb.org/mongo-driver/v2/bson"
+	"go.mongodb.org/mongo-driver/v2/mongo"
 )
 
 type SignedDetails struct {
@@ -41,18 +45,7 @@ func GenerateAllTokens(user models.User) (string, string, error) {
 			ExpiresAt: jwt.NewNumericDate(time.Now().Add(24 * time.Hour)),
 		},
 	}
-	// refresh_claims := &SignedDetails{
-	// 	Email:     user.Email,
-	// 	FirstName: user.FirstName,
-	// 	LastName:  user.LastName,
-	// 	Role:      user.Role,
-	// 	UserId:    user.UserId,
-	// 	RegisteredClaims: jwt.RegisteredClaims{
-	// 		Issuer:    "MagicStream",
-	// 		IssuedAt:  jwt.NewNumericDate(time.Now()),
-	// 		ExpiresAt: jwt.NewNumericDate(time.Now().Add(24 * 7 * time.Hour)),
-	// 	},
-	// }
+
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
 	refresh_token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
 
@@ -68,6 +61,29 @@ func GenerateAllTokens(user models.User) (string, string, error) {
 	}
 
 	return signed_token, refresh_signed_token, nil
+
+}
+
+func UpdateAllTokens(userId, token, refreshToken string, client *mongo.Client) error {
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	defer client.Disconnect(ctx)
+
+	updatedAt := time.Now()
+	updateData := bson.M{
+		"$set": bson.M{
+			"token":         token,
+			"refresh_token": refreshToken,
+			"updated_at":    updatedAt,
+		},
+	}
+
+	userCollection := database.OpenCollection("users", client)
+
+	_, err := userCollection.UpdateOne(ctx, bson.M{"user_id": userId}, updateData)
+
+	return err
 
 }
 

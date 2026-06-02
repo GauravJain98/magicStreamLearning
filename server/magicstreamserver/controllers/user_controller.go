@@ -2,6 +2,7 @@ package controllers
 
 import (
 	"context"
+	"log"
 	"net/http"
 	"time"
 
@@ -126,5 +127,44 @@ func LoginUser(client *mongo.Client) gin.HandlerFunc {
 			FavoriteGenres: foundUser.FavoriteGenres,
 		})
 
+	}
+}
+
+func LogoutHandler(client *mongo.Client) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		var UserLogout struct {
+			UserId string `json:"user_id"`
+		}
+
+		if err := c.ShouldBindBodyWithJSON(&UserLogout); err != nil {
+			utils.ReturnAndLogError(c, http.StatusBadRequest, "Invalid request payload", err)
+			return
+		}
+
+		log.Println("Logout request from userId", UserLogout.UserId)
+
+		if err := utils.UpdateAllTokens(UserLogout.UserId, "", "", client); err != nil {
+			utils.ReturnAndLogError(c, http.StatusInternalServerError, "Error loggin out", err)
+		}
+
+		http.SetCookie(c.Writer, &http.Cookie{
+			Name:     "access_token",
+			Value:    "",
+			Path:     "/",
+			MaxAge:   -1,
+			Secure:   true,
+			HttpOnly: true,
+			SameSite: http.SameSiteNoneMode,
+		})
+		http.SetCookie(c.Writer, &http.Cookie{
+			Name:     "refresh_token",
+			Value:    "",
+			Path:     "/",
+			MaxAge:   -1,
+			Secure:   true,
+			HttpOnly: true,
+			SameSite: http.SameSiteNoneMode,
+		})
+		c.JSON(http.StatusOK, gin.H{"message": "Logged out successfully"})
 	}
 }
