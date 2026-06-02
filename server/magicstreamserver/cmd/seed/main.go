@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"log"
 	"os"
@@ -52,7 +51,7 @@ func seedCollection(ctx context.Context, seedFile seedFile) error {
 	}
 
 	var documents []bson.M
-	if err := json.Unmarshal(contents, &documents); err != nil {
+	if err := bson.UnmarshalExtJSON(contents, false, &documents); err != nil {
 		return fmt.Errorf("parse %s: %w", seedPath, err)
 	}
 	mapYouTubeIDToVideoURL(documents)
