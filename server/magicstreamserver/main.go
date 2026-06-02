@@ -11,7 +11,7 @@ import (
 	"go.mongodb.org/mongo-driver/v2/mongo"
 )
 
-func setupRouter(client *mongo.Client) *gin.Engine {
+func SetupRouter(client *mongo.Client) *gin.Engine {
 	router := gin.Default()
 
 	routes.SetupUnProtectedRoutes(router, client)
@@ -30,7 +30,7 @@ func main() {
 	defer cancel()
 
 	defer client.Disconnect(ctx)
-	router := setupRouter(client)
+	router := SetupRouter(client)
 	if err := router.Run(":8080"); err != nil {
 		fmt.Println("Failed to start server", err)
 	}

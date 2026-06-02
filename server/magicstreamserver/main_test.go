@@ -1,4 +1,4 @@
-package main
+package main_test
 
 import (
 	"context"
@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	main "github.com/gauravjain98/magicStreamLearning/server/magicstreamserver"
 	"github.com/gauravjain98/magicStreamLearning/server/magicstreamserver/database"
 	"github.com/gin-gonic/gin"
 	"go.mongodb.org/mongo-driver/v2/mongo"
@@ -77,7 +78,7 @@ func TestMain(m *testing.M) {
 func TestAdminReviewUpdateIntegrationAdmin(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 
-	router := setupRouter(testClient)
+	router := main.SetupRouter(testClient)
 
 	tests := []struct {
 		role string
