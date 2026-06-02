@@ -4,11 +4,13 @@ import (
 	"log"
 	"os"
 
-	"github.com/gauravjain98/magicStreamLearning/server/magicstreamserver/utils"
 	"github.com/joho/godotenv"
 	"go.mongodb.org/mongo-driver/v2/mongo"
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
 )
+
+var SECRET_KEY string
+var SECRET_REFRESH_KEY string
 
 func Connect() *mongo.Client {
 
@@ -16,15 +18,15 @@ func Connect() *mongo.Client {
 		log.Println("Warning: unable to find a .env file")
 	}
 
-	utils.SECRET_KEY = os.Getenv("SECRET_KEY")
+	SECRET_KEY = os.Getenv("SECRET_KEY")
 
-	if utils.SECRET_KEY == "" {
+	if SECRET_KEY == "" {
 		log.Fatal("SECRET_KEY not set!")
 	}
 
-	utils.SECRET_REFRESH_KEY = os.Getenv("SECRET_REFRESH_KEY")
+	SECRET_REFRESH_KEY = os.Getenv("SECRET_REFRESH_KEY")
 
-	if utils.SECRET_REFRESH_KEY == "" {
+	if SECRET_REFRESH_KEY == "" {
 		log.Fatal("SECRET_REFRESH_KEY not set!")
 	}
 

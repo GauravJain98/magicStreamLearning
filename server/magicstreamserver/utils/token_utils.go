@@ -23,14 +23,11 @@ type SignedDetails struct {
 	jwt.RegisteredClaims
 }
 
-var SECRET_KEY string
-var SECRET_REFRESH_KEY string
-
 func GenerateAllTokens(user models.User) (string, string, error) {
-	if SECRET_KEY == "" {
+	if database.SECRET_KEY == "" {
 		log.Println("SECRET_KEY not set!")
 	}
-	if SECRET_REFRESH_KEY == "" {
+	if database.SECRET_REFRESH_KEY == "" {
 		log.Println("SECRET_REFRESH_KEY not set!")
 	}
 	claims := &SignedDetails{
@@ -49,12 +46,12 @@ func GenerateAllTokens(user models.User) (string, string, error) {
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
 	refresh_token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
 
-	refresh_signed_token, err := refresh_token.SignedString([]byte(SECRET_REFRESH_KEY))
+	refresh_signed_token, err := refresh_token.SignedString([]byte(database.SECRET_REFRESH_KEY))
 	if err != nil {
 		return "", "", err
 	}
 
-	signed_token, err := token.SignedString([]byte(SECRET_KEY))
+	signed_token, err := token.SignedString([]byte(database.SECRET_KEY))
 
 	if err != nil {
 		return "", "", err
@@ -106,7 +103,7 @@ func GetAccessToken(c *gin.Context) (string, error) {
 func ValidateToken(tokenString string) (*SignedDetails, error) {
 	claims := &SignedDetails{}
 	token, err := jwt.ParseWithClaims(tokenString, claims, func(token *jwt.Token) (interface{}, error) {
-		return []byte(SECRET_KEY), nil
+		return []byte(database.SECRET_KEY), nil
 	})
 	if err != nil {
 		return nil, err
