@@ -62,11 +62,9 @@ func GenerateAllTokens(user models.User) (string, string, error) {
 
 }
 
-func UpdateAllTokens(userId, token, refreshToken string, client *mongo.Client) error {
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+func UpdateAllTokens(userId, token, refreshToken string, client *mongo.Client, c *gin.Context) error {
+	ctx, cancel := context.WithTimeout(c, 10*time.Second)
 	defer cancel()
-
-	defer client.Disconnect(ctx)
 
 	updatedAt := time.Now()
 	updateData := bson.M{

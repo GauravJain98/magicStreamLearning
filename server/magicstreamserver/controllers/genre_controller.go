@@ -18,7 +18,7 @@ func GetGenres(client *mongo.Client) gin.HandlerFunc {
 
 		genreCollection := database.OpenCollection("genres", client)
 		// WithTimeout is used to make sure resoures are freed up after the given time
-		ctx, cancel := context.WithTimeout(context.Background(), 100*time.Second)
+		ctx, cancel := context.WithTimeout(c, 100*time.Second)
 
 		// This will run once the function is completed
 		defer cancel()

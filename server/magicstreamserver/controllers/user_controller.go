@@ -29,7 +29,7 @@ func RegisterUser(client *mongo.Client) gin.HandlerFunc {
 			return
 		}
 
-		ctx, cancel := context.WithTimeout(context.Background(), 100*time.Second)
+		ctx, cancel := context.WithTimeout(c, 100*time.Second)
 		defer cancel()
 
 		userCollection := database.OpenCollection("users", client)
@@ -83,7 +83,7 @@ func LoginUser(client *mongo.Client) gin.HandlerFunc {
 			return
 		}
 
-		ctx, cancel := context.WithTimeout(context.Background(), 100*time.Second)
+		ctx, cancel := context.WithTimeout(c, 100*time.Second)
 		defer cancel()
 
 		userCollection := database.OpenCollection("users", client)
@@ -102,18 +102,11 @@ func LoginUser(client *mongo.Client) gin.HandlerFunc {
 			return
 		}
 
-		updatedData := bson.M{
-			"$set": bson.M{
-				"token":         token,
-				"refresh_token": refreshToken,
-				"updated_at":    time.Now(),
-			},
-		}
-
-		if _, err := userCollection.UpdateOne(ctx, bson.M{"user_id": foundUser.UserId}, updatedData); err != nil {
-			utils.ReturnAndLogError(c, http.StatusInternalServerError, "Failed to update token", err)
+		if err := utils.UpdateAllTokens(foundUser.UserId, token, refreshToken, client, c); err != nil {
+			utils.ReturnAndLogError(c, http.StatusInternalServerError, "Error loggin out", err)
 			return
 		}
+
 		http.SetCookie(c.Writer, &http.Cookie{
 			Name:     "access_token",
 			Value:    token,
@@ -160,8 +153,9 @@ func LogoutHandler(client *mongo.Client) gin.HandlerFunc {
 
 		log.Println("Logout request from userId", UserLogout.UserId)
 
-		if err := utils.UpdateAllTokens(UserLogout.UserId, "", "", client); err != nil {
+		if err := utils.UpdateAllTokens(UserLogout.UserId, "", "", client, c); err != nil {
 			utils.ReturnAndLogError(c, http.StatusInternalServerError, "Error loggin out", err)
+			return
 		}
 
 		http.SetCookie(c.Writer, &http.Cookie{
@@ -188,7 +182,7 @@ func LogoutHandler(client *mongo.Client) gin.HandlerFunc {
 func RefreshTokenHandler(client *mongo.Client) gin.HandlerFunc {
 	return func(c *gin.Context) {
 
-		ctx, cancel := context.WithTimeout(context.Background(), 100*time.Second)
+		ctx, cancel := context.WithTimeout(c, 100*time.Second)
 		defer cancel()
 
 		refreshToken, err := c.Cookie("refresh_token")
@@ -211,21 +205,13 @@ func RefreshTokenHandler(client *mongo.Client) gin.HandlerFunc {
 			utils.ReturnAndLogError(c, http.StatusInternalServerError, "Failed to generate token", err)
 			return
 		}
-
-		updatedData := bson.M{
-			"$set": bson.M{
-				"token":         token,
-				"refresh_token": refresh_token,
-				"updated_at":    time.Now(),
-			},
-		}
 		userCollection := database.OpenCollection("users", client)
 		if err := userCollection.FindOne(ctx, bson.M{"user_id": claims.UserId}).Decode(&foundUser); err != nil {
 			utils.ReturnAndLogError(c, http.StatusUnauthorized, "User not found", err)
 			return
 		}
-		if _, err := userCollection.UpdateOne(ctx, bson.M{"user_id": foundUser.UserId}, updatedData); err != nil {
-			utils.ReturnAndLogError(c, http.StatusInternalServerError, "Failed to update token", err)
+		if err := utils.UpdateAllTokens(foundUser.UserId, token, refreshToken, client, c); err != nil {
+			utils.ReturnAndLogError(c, http.StatusInternalServerError, "Error loggin out", err)
 			return
 		}
 

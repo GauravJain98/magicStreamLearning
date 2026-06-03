@@ -29,7 +29,7 @@ func GetMovies(client *mongo.Client) gin.HandlerFunc {
 
 		movieCollection := database.OpenCollection("movies", client)
 		// WithTimeout is used to make sure resoures are freed up after the given time
-		ctx, cancel := context.WithTimeout(context.Background(), 100*time.Second)
+		ctx, cancel := context.WithTimeout(c, 100*time.Second)
 
 		// This will run once the function is completed
 		defer cancel()
@@ -53,7 +53,7 @@ func GetMovie(client *mongo.Client) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		// WithTimeout is used to make sure resoures are freed up after the given time
 		movieCollection := database.OpenCollection("movies", client)
-		ctx, cancel := context.WithTimeout(context.Background(), 100*time.Second)
+		ctx, cancel := context.WithTimeout(c, 100*time.Second)
 
 		// This will run once the function is completed
 		defer cancel()
@@ -82,7 +82,7 @@ func AddMovie(client *mongo.Client) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		movieCollection := database.OpenCollection("movies", client)
 		// WithTimeout is used to make sure resoures are freed up after the given time
-		ctx, cancel := context.WithTimeout(context.Background(), 100*time.Second)
+		ctx, cancel := context.WithTimeout(c, 100*time.Second)
 
 		// This will run once the function is completed
 		defer cancel()
@@ -140,7 +140,7 @@ func AdminReviewUpdate(client *mongo.Client) gin.HandlerFunc {
 			return
 		}
 
-		sentiment, rankingValue, err := GetReviewRanking(req.AdminReview, client)
+		sentiment, rankingValue, err := GetReviewRanking(req.AdminReview, client, c)
 		if err != nil {
 			utils.ReturnAndLogError(c, http.StatusInternalServerError, "Error getting review ranking", err)
 			return
@@ -158,7 +158,7 @@ func AdminReviewUpdate(client *mongo.Client) gin.HandlerFunc {
 			},
 		}
 
-		ctx, cancel := context.WithTimeout(context.Background(), 100*time.Second)
+		ctx, cancel := context.WithTimeout(c, 100*time.Second)
 		defer cancel()
 
 		movieCollection := database.OpenCollection("movies", client)
@@ -194,8 +194,8 @@ func AdminReviewUpdate(client *mongo.Client) gin.HandlerFunc {
 	}
 }
 
-func GetReviewRanking(admin_review string, client *mongo.Client) (string, int, error) {
-	ranking, err := GetRanking(client)
+func GetReviewRanking(admin_review string, client *mongo.Client, c *gin.Context) (string, int, error) {
+	ranking, err := GetRanking(client, c)
 
 	if err != nil {
 		return "", 999, err
@@ -234,11 +234,9 @@ func GetReviewRanking(admin_review string, client *mongo.Client) (string, int, e
 	}
 
 	base_promt := strings.Replace(base_prompt_template, "{ranking}", sentimentDelimited, 1)
-	// Create a context
-	ctx := context.Background()
 
 	// Send a message to the LLM
-	response, err := llm.Call(ctx, base_promt+admin_review)
+	response, err := llm.Call(c, base_promt+admin_review)
 	if err != nil {
 		return "", 999, err
 	}
@@ -263,7 +261,7 @@ func GetRecommendedMovies(client *mongo.Client) gin.HandlerFunc {
 			return
 		}
 
-		favouriteGenres, err := GetUsersFavouriteGenres(userId, client)
+		favouriteGenres, err := GetUsersFavouriteGenres(userId, client, c)
 
 		if err != nil {
 			utils.ReturnAndLogError(c, http.StatusInternalServerError, "Error getting user favourite genres", err)
@@ -290,7 +288,7 @@ func GetRecommendedMovies(client *mongo.Client) gin.HandlerFunc {
 
 		filter := bson.M{"genre.genre_name": bson.M{"$in": favouriteGenres}}
 
-		ctx, cancel := context.WithTimeout(context.Background(), 100*time.Second)
+		ctx, cancel := context.WithTimeout(c, 100*time.Second)
 		defer cancel()
 		movieCollection := database.OpenCollection("movies", client)
 		cursor, err := movieCollection.Find(ctx, filter, opts)
@@ -312,11 +310,11 @@ func GetRecommendedMovies(client *mongo.Client) gin.HandlerFunc {
 	}
 }
 
-func GetUsersFavouriteGenres(userId string, client *mongo.Client) ([]string, error) {
+func GetUsersFavouriteGenres(userId string, client *mongo.Client, c *gin.Context) ([]string, error) {
 	// TALK TO opencode as i think this can be better that the result
 	//  of the project can be set in a object which we can use and or
 	// a differnt query to make things more effiicnet
-	ctx, cancel := context.WithTimeout(context.Background(), 100*time.Second)
+	ctx, cancel := context.WithTimeout(c, 100*time.Second)
 	defer cancel()
 
 	filter := bson.M{"user_id": userId}

@@ -6,15 +6,16 @@ import (
 
 	"github.com/gauravjain98/magicStreamLearning/server/magicstreamserver/database"
 	"github.com/gauravjain98/magicStreamLearning/server/magicstreamserver/models"
+	"github.com/gin-gonic/gin"
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo"
 )
 
-func GetRanking(client *mongo.Client) ([]models.Ranking, error) {
+func GetRanking(client *mongo.Client, c *gin.Context) ([]models.Ranking, error) {
 	var ranking []models.Ranking
 	rankingCollection := database.OpenCollection("ranking", client)
 
-	ctx, cancel := context.WithTimeout(context.Background(), 100*time.Second)
+	ctx, cancel := context.WithTimeout(c, 100*time.Second)
 	defer cancel()
 
 	cursor, err := rankingCollection.Find(ctx, bson.M{})
