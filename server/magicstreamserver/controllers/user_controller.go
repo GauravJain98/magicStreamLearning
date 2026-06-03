@@ -96,7 +96,7 @@ func LoginUser(client *mongo.Client) gin.HandlerFunc {
 			utils.ReturnAndLogError(c, http.StatusUnauthorized, "Invalid email or password", err)
 			return
 		}
-		token, refresh_token, err := utils.GenerateAllTokens(foundUser)
+		token, refreshToken, err := utils.GenerateAllTokens(foundUser)
 		if err != nil {
 			utils.ReturnAndLogError(c, http.StatusInternalServerError, "Failed to generate token", err)
 			return
@@ -105,7 +105,7 @@ func LoginUser(client *mongo.Client) gin.HandlerFunc {
 		updatedData := bson.M{
 			"$set": bson.M{
 				"token":         token,
-				"refresh_token": refresh_token,
+				"refresh_token": refreshToken,
 				"updated_at":    time.Now(),
 			},
 		}
@@ -114,6 +114,24 @@ func LoginUser(client *mongo.Client) gin.HandlerFunc {
 			utils.ReturnAndLogError(c, http.StatusInternalServerError, "Failed to update token", err)
 			return
 		}
+		http.SetCookie(c.Writer, &http.Cookie{
+			Name:     "access_token",
+			Value:    token,
+			Path:     "/",
+			MaxAge:   int(24 * time.Hour),
+			Secure:   true,
+			HttpOnly: true,
+			SameSite: http.SameSiteNoneMode,
+		})
+		http.SetCookie(c.Writer, &http.Cookie{
+			Name:     "refresh_token",
+			Value:    refreshToken,
+			Path:     "/",
+			MaxAge:   int(24 * time.Hour),
+			Secure:   true,
+			HttpOnly: true,
+			SameSite: http.SameSiteNoneMode,
+		})
 
 		c.JSON(http.StatusOK, &models.LoginResponse{
 			UserId:         foundUser.UserId,
@@ -122,7 +140,7 @@ func LoginUser(client *mongo.Client) gin.HandlerFunc {
 			Email:          foundUser.Email,
 			Role:           foundUser.Role,
 			Token:          token,
-			RefreshToken:   refresh_token,
+			RefreshToken:   refreshToken,
 			FavoriteGenres: foundUser.FavoriteGenres,
 		})
 
@@ -210,6 +228,25 @@ func RefreshTokenHandler(client *mongo.Client) gin.HandlerFunc {
 			utils.ReturnAndLogError(c, http.StatusInternalServerError, "Failed to update token", err)
 			return
 		}
+
+		http.SetCookie(c.Writer, &http.Cookie{
+			Name:     "access_token",
+			Value:    token,
+			Path:     "/",
+			MaxAge:   int(24 * time.Hour),
+			Secure:   true,
+			HttpOnly: true,
+			SameSite: http.SameSiteNoneMode,
+		})
+		http.SetCookie(c.Writer, &http.Cookie{
+			Name:     "refresh_token",
+			Value:    refreshToken,
+			Path:     "/",
+			MaxAge:   int(24 * time.Hour),
+			Secure:   true,
+			HttpOnly: true,
+			SameSite: http.SameSiteNoneMode,
+		})
 
 		c.JSON(http.StatusOK, &models.LoginResponse{
 			UserId:         foundUser.UserId,
