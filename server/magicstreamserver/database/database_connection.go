@@ -1,6 +1,7 @@
 package database
 
 import (
+	"context"
 	"log"
 	"os"
 
@@ -43,6 +44,11 @@ func Connect() *mongo.Client {
 	if err != nil {
 		log.Fatal("Unable to connect to mongoDB", err)
 	}
+
+	if err := client.Ping(context.Background(), nil); err != nil {
+		log.Fatal("Failed to reach database: %v", err)
+	}
+
 	return client
 }
 
