@@ -28,7 +28,7 @@ func GetTestUserToken(t *testing.T, router *gin.Engine, role string) string {
 			Password: "Password1!",
 		},
 		"USER": {
-			Email:    "craigdenton@hotmail.com",
+			Email:    "sarahsmith@hotmail.com",
 			Password: "Password1!",
 		},
 	}
