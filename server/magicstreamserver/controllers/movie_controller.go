@@ -195,6 +195,7 @@ func AdminReviewUpdate(client *mongo.Client) gin.HandlerFunc {
 }
 
 func GetReviewRanking(admin_review string, client *mongo.Client, c *gin.Context) (string, int, error) {
+	// TODO: review update doesnt work properly for some reason
 	ranking, err := GetRanking(client, c)
 
 	if err != nil {
@@ -222,7 +223,7 @@ func GetReviewRanking(admin_review string, client *mongo.Client, c *gin.Context)
 	llm, err := openai.New(
 		openai.WithToken(openai_api_key),
 		openai.WithBaseURL("https://openrouter.ai/api/v1/"),
-		openai.WithModel("deepseek/deepseek-v4-pro"))
+		openai.WithModel("google/gemma-4-31b-it"))
 	if err != nil {
 		return "", 999, err
 	}
