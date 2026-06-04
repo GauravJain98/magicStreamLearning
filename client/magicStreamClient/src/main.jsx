@@ -1,11 +1,24 @@
-import { StrictMode } from 'react'
-import { createRoot } from 'react-dom/client'
-import App from './App.jsx'
+// @ts-ignore
 import "bootstrap/dist/css/bootstrap.min.css";
-import "react-bootstrap"
+import { StrictMode } from 'react';
+import "react-bootstrap";
+import { createRoot } from 'react-dom/client';
+import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import App from './App.jsx';
 
-createRoot(document.getElementById('root')).render(
+const rootElement = document.getElementById( 'root' );
+
+if ( !rootElement )
+{
+  throw new Error( 'Root element not found' );
+}
+
+createRoot( rootElement ).render(
   <StrictMode>
-    <App />
+    <BrowserRouter>
+      <Routes>
+        <Route path='/*' element={ <App /> } ></Route>
+      </Routes>
+    </BrowserRouter>
   </StrictMode>,
-)
+);

@@ -1,10 +1,10 @@
-import { useEffect, useState } from "react"
-import axiosClient from "../../api/axiosConfig"
+import { useEffect, useState } from "react";
+import axiosClient from "../../api/axiosConfig";
 import Movies from "../movies/Movies";
 const Home = ()=>{
   const [movies, setMovies] = useState([]);
   const [loading, setLoading] = useState(false)
-  const [message, setMessage] = useState()
+  const [message, setMessage] = useState("")
 
   useEffect(()=>{
     const fetchMovies = async() =>{
