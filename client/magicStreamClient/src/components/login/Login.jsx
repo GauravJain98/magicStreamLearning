@@ -4,12 +4,12 @@ import Container from 'react-bootstrap/Container';
 import Form from 'react-bootstrap/Form';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import axiosClient from '../../api/axiosConfig';
+import useAuth from '../../hooks/useAuth';
 
 const Login = () =>
 {
 
-  // const { setAuth } = useContext( AuthContext );;
-  const [ auth, setAuth ] = useState( '' );
+  const { setAuth } = useAuth();
   const [ email, setEmail ] = useState( '' );
   const [ password, setPassword ] = useState( '' );
 
@@ -36,13 +36,12 @@ const Login = () =>
         setError( response.data.error );
         return;
       }
-      console.log(response.data);
+      console.log( response.data );
       setAuth( response.data );
 
       // localStorage.setItem('user', JSON.stringify(response.data));
       // Handle successful login (e.g., store token, redirect)
-      // navigate( from, { replace: true } );
-      //navigate('/');
+      navigate( from, { replace: true } );
 
     } catch ( err )
     {

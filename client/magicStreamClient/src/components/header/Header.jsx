@@ -1,11 +1,12 @@
-import { useState } from "react";
 import { Button, Container, Nav, Navbar } from "react-bootstrap";
 import { NavLink, useNavigate } from "react-router-dom";
+import useAuth from "../../hooks/useAuth";
 
 const Header = () =>
 {
   const navigate = useNavigate();
-  const [ auth, setAuth ] = useState( false );
+  // const [ auth, setAuth ] = useState( false );
+  const { auth } = useAuth();
   return (
     <Navbar bg="dark" variant="dark" expand="lg" sticky="top" className="shadow-sm">
       <Container>
@@ -26,7 +27,7 @@ const Header = () =>
             { auth ?
               <>
                 <span>
-                  Hello, <strong>Name</strong>
+                  Hello, <strong>{ auth.first_name }</strong>
                 </span>
                 <Button variant="outline-light" size="sm">
                   Logout
