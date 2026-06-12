@@ -3,12 +3,12 @@ import useAuth from "../hooks/useAuth";
 
 const RequiredAuth = () =>
 {
-  const [ auth, setAuth ] = useAuth();
+  const { auth } = useAuth();
   const location = useLocation();
   return auth ? (
     <Outlet />
   ) : (
-    <Navigate to='login' state={ { from: location } } replace />
+    <Navigate to='/login' state={ { from: location } } replace />
   );
 
 };

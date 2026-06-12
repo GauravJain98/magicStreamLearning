@@ -16,7 +16,7 @@ const Header = () =>
         <Navbar.Toggle aria-controls="main-navbar-nav" />
         <Navbar.Collapse>
           <Nav className="me-auto">
-            <Nav.Link as={ NavLink } to="/home">
+            <Nav.Link as={ NavLink } to="/">
               Home
             </Nav.Link>
             <Nav.Link as={ NavLink } to="/recommended">
@@ -26,7 +26,7 @@ const Header = () =>
           <Nav className="ms-auto align-items-center">
             { auth ?
               <>
-                <span>
+                <span className="me-3 text-light">
                   Hello, <strong>{ auth.first_name }</strong>
                 </span>
                 <Button variant="outline-light" size="sm">
