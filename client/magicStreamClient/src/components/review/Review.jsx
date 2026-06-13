@@ -48,7 +48,7 @@ const Review = () =>
     try
     {
 
-      const response = await axiosPrivate.patch( `/updatereview/${ imdb_id }`, { admin_review: revText.current.value } );
+      const response = await axiosPrivate.patch( `/movie/${ imdb_id }`, { admin_review: revText.current.value } );
       console.log( response.data );
 
       setMovie( () => ( {
