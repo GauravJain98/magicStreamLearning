@@ -22,3 +22,10 @@ Things Done in this
 - authentication jwt
 - setup sub routers
 - error handles for errors in utils
+
+### Run frontend
+
+cd client/magicstreamserver
+npm run dev
+
+
